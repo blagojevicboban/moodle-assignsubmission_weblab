@@ -1,5 +1,7 @@
 # WebLab Submission (Moodle Assignment Submission Plugin)
 
+**Website:** [WebLab on CodeLab Edu](https://codelabedu.com/html-css-javascript-sandbox-moodle) · [playground](https://codelabedu.com/play-weblab) · [free question packs](https://codelabedu.com/packs)
+
 **WebLab** (`assignsubmission_weblab`) lets students build HTML, CSS and JavaScript pages or multi-file sites with live sandboxed preview directly inside a Moodle **Assignment**, and lets teachers preview and inspect submissions in the Moodle Grader interface.
 
 ## Requirements
