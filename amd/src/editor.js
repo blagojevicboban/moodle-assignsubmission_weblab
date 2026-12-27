@@ -21,6 +21,8 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 import {mount} from 'filter_weblab/viewer';
+import {PRESETS, CATEGORIES} from 'filter_weblab/presets';
+import {getStrings} from 'core/str';
 
 /**
  * Safely parse a JSON string.
@@ -114,4 +116,63 @@ export const initViewer = async(hostId, payload, opts = {}) => {
         allowedLibs: opts.allowedLibs || [],
         allowedHosts: opts.allowedHosts || [],
     });
+};
+
+/**
+ * Enhance the preset text field in the assignment settings form with a grouped dropdown of built-in presets.
+ *
+ * @param {string} inputId
+ */
+export const initPresetPicker = async(inputId) => {
+    const input = document.getElementById(inputId);
+    if (!input || input.dataset.weblabPicker) {
+        return;
+    }
+    input.dataset.weblabPicker = '1';
+    const requests = [{key: 'preset_none', component: 'assignsubmission_weblab'}]
+        .concat(CATEGORIES.map((cat) => ({key: `presetcat_${cat}`, component: 'filter_weblab'})))
+        .concat(PRESETS.map((p) => ({key: `preset_${p.id}`, component: 'filter_weblab'})));
+    let labels = [];
+    try {
+        labels = await getStrings(requests);
+    } catch (e) {
+        return;
+    }
+    const select = document.createElement('select');
+    select.className = 'custom-select form-select';
+    select.setAttribute('aria-label', input.getAttribute('aria-label') || '');
+    const noneOpt = document.createElement('option');
+    noneOpt.value = '';
+    noneOpt.textContent = labels[0] || '';
+    select.appendChild(noneOpt);
+
+    const catOffset = 1;
+    const presetOffset = 1 + CATEGORIES.length;
+    const byCat = new Map();
+    CATEGORIES.forEach((cat, idx) => {
+        const group = document.createElement('optgroup');
+        group.label = labels[catOffset + idx] || cat;
+        byCat.set(cat, group);
+        select.appendChild(group);
+    });
+    PRESETS.forEach((preset, idx) => {
+        const opt = document.createElement('option');
+        opt.value = preset.id;
+        opt.textContent = labels[presetOffset + idx] || preset.id;
+        const parent = byCat.get(preset.category) || select;
+        parent.appendChild(opt);
+    });
+
+    if (input.value && !PRESETS.some((p) => p.id === input.value)) {
+        const customOpt = document.createElement('option');
+        customOpt.value = input.value;
+        customOpt.textContent = input.value;
+        select.appendChild(customOpt);
+    }
+    select.value = input.value;
+    select.addEventListener('change', () => {
+        input.value = select.value;
+    });
+    input.hidden = true;
+    input.insertAdjacentElement('afterend', select);
 };

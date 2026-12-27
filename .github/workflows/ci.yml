@@ -90,3 +90,7 @@ jobs:
       - name: Grunt
         if: ${{ !cancelled() }}
         run: moodle-plugin-ci grunt --max-lint-warnings 0
+
+      - name: PHPUnit Tests
+        if: ${{ !cancelled() }}
+        run: moodle-plugin-ci phpunit

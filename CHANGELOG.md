@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0 (2026122700), 2026-12-27
+
+- Raised maximum submission payload size from 512 KB to 1 MB (matching filter_weblab multi-file sites) and show a clear error instead of saving an empty submission when exceeded.
+- Improved assignment settings UI: grouped preset dropdown (all 74 filter_weblab presets), library pack checkboxes from filter_weblab, server-side JSON validation for custom starterconfig, and localised viewport labels.
+- Added PHPUnit test suite and enabled PHPUnit in GitHub Actions CI.
+- Raised maturity to beta and added repository source/tracker metadata.
+
 ## 0.1.0 (2026-12-15)
 
 - First release: WebLab as an assignment submission type. Students build HTML, CSS and JavaScript pages with a live preview directly in the assignment.

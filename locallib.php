@@ -34,8 +34,8 @@ class assign_submission_weblab extends assign_submission_plugin {
     /** @var string Name of the form field holding the serialized submission payload. */
     const FIELD = 'assignsubmission_weblab_data';
 
-    /** @var int Maximum serialized submission size in bytes. */
-    const MAX_BYTES = 524288;
+    /** @var int Maximum serialized submission size in bytes (1 MB, matching filter_weblab). */
+    const MAX_BYTES = 1048576;
 
     /**
      * Get the name of the submission plugin.
@@ -82,12 +82,28 @@ class assign_submission_weblab extends assign_submission_plugin {
     }
 
     /**
+     * Validate an optional custom weblab-v1 starter JSON configuration.
+     *
+     * @param mixed $value
+     * @return bool
+     */
+    public static function is_valid_starterconfig($value): bool {
+        $trimmed = trim((string) $value);
+        if ($trimmed === '') {
+            return true;
+        }
+        $decoded = json_decode($trimmed, true);
+        return is_array($decoded) && (($decoded['schema'] ?? '') === 'weblab-v1');
+    }
+
+    /**
      * Settings for this submission plugin in the assignment form.
      *
      * @param MoodleQuickForm $mform
      * @return void
      */
     public function get_settings(MoodleQuickForm $mform) {
+        global $PAGE;
         $mform->addElement(
             'text',
             'assignsubmission_weblab_preset',
@@ -98,11 +114,16 @@ class assign_submission_weblab extends assign_submission_plugin {
         $mform->addHelpButton('assignsubmission_weblab_preset', 'preset', 'assignsubmission_weblab');
         $mform->setDefault('assignsubmission_weblab_preset', (string) $this->get_config('preset'));
         $mform->hideIf('assignsubmission_weblab_preset', 'assignsubmission_weblab_enabled', 'notchecked');
+        $PAGE->requires->js_call_amd(
+            'assignsubmission_weblab/editor',
+            'initPresetPicker',
+            ['id_assignsubmission_weblab_preset']
+        );
 
         $viewports = [
-            'desktop' => 'Desktop',
-            'tablet' => 'Tablet',
-            'mobile' => 'Mobile',
+            'desktop' => get_string('viewport_desktop', 'assignsubmission_weblab'),
+            'tablet' => get_string('viewport_tablet', 'assignsubmission_weblab'),
+            'mobile' => get_string('viewport_mobile', 'assignsubmission_weblab'),
         ];
         $mform->addElement(
             'select',
@@ -114,16 +135,28 @@ class assign_submission_weblab extends assign_submission_plugin {
         $mform->setDefault('assignsubmission_weblab_viewport', (string) ($this->get_config('viewport') ?: 'desktop'));
         $mform->hideIf('assignsubmission_weblab_viewport', 'assignsubmission_weblab_enabled', 'notchecked');
 
-        $mform->addElement(
-            'text',
-            'assignsubmission_weblab_libs',
-            get_string('libs', 'assignsubmission_weblab'),
-            ['size' => 35]
-        );
-        $mform->setType('assignsubmission_weblab_libs', PARAM_TEXT);
-        $mform->addHelpButton('assignsubmission_weblab_libs', 'libs', 'assignsubmission_weblab');
-        $mform->setDefault('assignsubmission_weblab_libs', (string) $this->get_config('libs'));
-        $mform->hideIf('assignsubmission_weblab_libs', 'assignsubmission_weblab_enabled', 'notchecked');
+        $savedlibs = array_values(array_filter(array_map('trim', explode(',', (string) $this->get_config('libs')))));
+        $allowed = \filter_weblab\text_filter::allowed_libs();
+        $libboxes = [];
+        foreach (\filter_weblab\text_filter::LIBS as $id => $label) {
+            if (!empty($allowed) && !in_array($id, $allowed, true)) {
+                continue;
+            }
+            $name = 'assignsubmission_weblab_lib_' . $id;
+            $libboxes[] = $mform->createElement('advcheckbox', $name, '', $label);
+            $mform->setDefault($name, in_array($id, $savedlibs, true) ? 1 : 0);
+        }
+        if (!empty($libboxes)) {
+            $mform->addGroup(
+                $libboxes,
+                'assignsubmission_weblab_libsgroup',
+                get_string('libs', 'assignsubmission_weblab'),
+                ' ',
+                false
+            );
+            $mform->addHelpButton('assignsubmission_weblab_libsgroup', 'libs', 'assignsubmission_weblab');
+            $mform->hideIf('assignsubmission_weblab_libsgroup', 'assignsubmission_weblab_enabled', 'notchecked');
+        }
 
         $mform->addElement(
             'textarea',
@@ -134,6 +167,13 @@ class assign_submission_weblab extends assign_submission_plugin {
         $mform->setType('assignsubmission_weblab_starterconfig', PARAM_RAW);
         $mform->addHelpButton('assignsubmission_weblab_starterconfig', 'starterconfig', 'assignsubmission_weblab');
         $mform->setDefault('assignsubmission_weblab_starterconfig', (string) $this->get_config('starterconfig'));
+        $mform->addRule(
+            'assignsubmission_weblab_starterconfig',
+            get_string('error_badjson', 'assignsubmission_weblab'),
+            'callback',
+            [self::class, 'is_valid_starterconfig'],
+            'server'
+        );
         $mform->hideIf('assignsubmission_weblab_starterconfig', 'assignsubmission_weblab_enabled', 'notchecked');
     }
 
@@ -146,7 +186,19 @@ class assign_submission_weblab extends assign_submission_plugin {
     public function save_settings(stdClass $data) {
         $this->set_config('preset', trim((string) ($data->assignsubmission_weblab_preset ?? '')));
         $this->set_config('viewport', (string) ($data->assignsubmission_weblab_viewport ?? 'desktop'));
-        $this->set_config('libs', trim((string) ($data->assignsubmission_weblab_libs ?? '')));
+        $selectedlibs = [];
+        foreach (array_keys(\filter_weblab\text_filter::LIBS) as $id) {
+            $field = 'assignsubmission_weblab_lib_' . $id;
+            if (!empty($data->{$field})) {
+                $selectedlibs[] = $id;
+            }
+        }
+        if (empty($selectedlibs) && isset($data->assignsubmission_weblab_libs)) {
+            $libs = trim((string) $data->assignsubmission_weblab_libs);
+        } else {
+            $libs = implode(',', $selectedlibs);
+        }
+        $this->set_config('libs', $libs);
         $this->set_config('starterconfig', trim((string) ($data->assignsubmission_weblab_starterconfig ?? '')));
         return true;
     }
@@ -204,6 +256,10 @@ class assign_submission_weblab extends assign_submission_plugin {
     public function save(stdClass $submission, stdClass $data) {
         global $DB;
         $raw = (string) ($data->{self::FIELD} ?? '');
+        if (strlen(trim($raw)) > self::MAX_BYTES) {
+            $this->set_error(get_string('error_toolarge', 'assignsubmission_weblab', (int) round(self::MAX_BYTES / 1024)));
+            return false;
+        }
         [$payload, $count] = $this->parse_payload($raw);
         $existing = $this->get_record((int) $submission->id);
         if ($existing) {
