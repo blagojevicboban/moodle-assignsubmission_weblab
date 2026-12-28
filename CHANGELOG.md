@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1 (2026122800), 2026-12-28
+
+- Fixed: Reset after a saved submission goes back to the starting files of a built-in exercise, not to the saved ones.
+- Fixed: a saved submission of a built-in exercise keeps the libraries, the fake API, the media and the read-only files of the exercise, in the editor and in the grader.
+
 ## 0.2.0 (2026122700), 2026-12-27
 
 - Raised maximum submission payload size from 512 KB to 1 MB (matching filter_weblab multi-file sites) and show a clear error instead of saving an empty submission when exceeded.

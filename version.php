@@ -25,11 +25,11 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'assignsubmission_weblab';
-$plugin->version   = 2026122700;
+$plugin->version   = 2026122800;
 $plugin->requires  = 2024100700; // Moodle 4.5.
 $plugin->supported = [405, 503];
 $plugin->maturity  = MATURITY_BETA;
-$plugin->release   = '0.2.0';
+$plugin->release   = '0.2.1';
 $plugin->dependencies = ['filter_weblab' => 2026120716];
 $plugin->source    = 'https://github.com/blagojevicboban/moodle-assignsubmission_weblab';
 $plugin->tracker   = 'https://github.com/blagojevicboban/moodle-assignsubmission_weblab/issues';

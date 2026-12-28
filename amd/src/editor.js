@@ -21,6 +21,7 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 import {mount} from 'filter_weblab/viewer';
+import {normalise} from 'filter_weblab/config';
 import {PRESETS, CATEGORIES} from 'filter_weblab/presets';
 import {getStrings} from 'core/str';
 
@@ -68,6 +69,16 @@ const buildConfig = (opts) => {
 };
 
 /**
+ * The exercise with the files of the student. A configuration that has files does not read its built-in exercise any more,
+ * so the libraries, the fake API, the media and the read-only files of that exercise are taken over first.
+ *
+ * @param {Object} config
+ * @param {Object} files
+ * @returns {Object}
+ */
+const withFiles = (config, files) => Object.assign({}, normalise(config), {files});
+
+/**
  * Mount the interactive WebLab editor inside the submission form.
  *
  * @param {string} hostId
@@ -82,9 +93,9 @@ export const initEditor = async(hostId, fieldName, opts = {}) => {
     }
     const baseCfg = buildConfig(opts);
     const savedFiles = safeParse(input.value);
-    const startFiles = baseCfg.files ? Object.assign({}, baseCfg.files) : undefined;
-    const mountCfg = savedFiles ? Object.assign({}, baseCfg, {files: savedFiles}) : baseCfg;
-    await mount(host, mountCfg, {
+    // Reset goes back to the files of the teacher, also when they come from a built-in exercise.
+    const startFiles = normalise(baseCfg).files;
+    await mount(host, savedFiles ? withFiles(baseCfg, savedFiles) : baseCfg, {
         readOnly: false,
         startFiles,
         allowedLibs: opts.allowedLibs || [],
@@ -109,10 +120,9 @@ export const initViewer = async(hostId, payload, opts = {}) => {
         return;
     }
     const baseCfg = buildConfig(opts);
-    const startFiles = baseCfg.files ? Object.assign({}, baseCfg.files) : undefined;
-    await mount(host, Object.assign({}, baseCfg, {files: savedFiles}), {
+    // Without startFiles Reset shows the submitted files again.
+    await mount(host, withFiles(baseCfg, savedFiles), {
         readOnly: true,
-        startFiles,
         allowedLibs: opts.allowedLibs || [],
         allowedHosts: opts.allowedHosts || [],
     });
