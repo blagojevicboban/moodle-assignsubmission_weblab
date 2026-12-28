@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.2 (2026122801), 2026-12-28
+
+- Fixed: in the settings of an assignment the list of built-in exercises has a name for screen readers, and a click on its label opens it.
+
 ## 0.2.1 (2026122800), 2026-12-28
 
 - Fixed: Reset after a saved submission goes back to the starting files of a built-in exercise, not to the saved ones.

@@ -150,7 +150,12 @@ export const initPresetPicker = async(inputId) => {
     }
     const select = document.createElement('select');
     select.className = 'custom-select form-select';
-    select.setAttribute('aria-label', input.getAttribute('aria-label') || '');
+    select.id = `${inputId}_select`;
+    // The label of the form belongs to the hidden field: let it name the list.
+    const label = document.querySelector(`label[for="${inputId}"]`);
+    if (label) {
+        label.htmlFor = select.id;
+    }
     const noneOpt = document.createElement('option');
     noneOpt.value = '';
     noneOpt.textContent = labels[0] || '';
